@@ -1,0 +1,158 @@
+# Cursor Rules for Rust API Development
+
+## Project Context
+This is a Rust API project. Follow Rust best practices and idiomatic patterns.
+
+## Code Style & Standards
+
+### General Rust Practices
+- Follow the official Rust Style Guide and use `rustfmt` for formatting
+- Use `clippy` lints and address all warnings
+- Prefer explicit error handling over panics (use `Result<T, E>`)
+- Use descriptive variable names; avoid single-letter names except in closures or very short scopes
+- Write self-documenting code with clear function names
+- Add doc comments (`///`) for all public APIs
+
+### Error Handling
+- Create custom error types using `thiserror` or similar
+- Use `?` operator for error propagation
+- Never use `.unwrap()` or `.expect()` in production code paths
+- Provide context-rich error messages
+- Use `anyhow` for application errors, `thiserror` for library errors
+
+### Async/Await
+- Use `tokio` as the async runtime unless specified otherwise
+- Prefer `async/await` syntax over manual Future implementations
+- Be mindful of blocking operations; use `tokio::task::spawn_blocking` for CPU-intensive work
+- Avoid holding locks across `.await` points
+
+## API Development Specific
+
+### Framework Preferences
+- Default to `axum` for web framework unless specified otherwise
+- Alternative frameworks: `actix-web`, `rocket` (ask if unclear)
+- Use `tower` middleware for cross-cutting concerns
+
+### API Structure
+- Organize routes logically by resource/domain
+- Separate route handlers, business logic, and data access layers
+- Use DTOs (Data Transfer Objects) for request/response types
+- Implement proper validation using `validator` crate or similar
+
+### Request/Response Handling
+- Use typed extractors for request data (JSON, Query, Path params)
+- Return proper HTTP status codes (200, 201, 400, 404, 500, etc.)
+- Include appropriate error responses with helpful messages
+- Implement consistent response structure across endpoints
+
+### Database & Persistence
+
+#### PostgreSQL
+- Use `sqlx` with PostgreSQL driver for relational data
+- Always use prepared statements/parameterized queries
+- Implement connection pooling with `sqlx::PgPool`
+- Use transactions for multi-step operations
+- Leverage PostgreSQL features (JSONB, arrays, CTEs) when appropriate
+- Handle database errors gracefully and return appropriate HTTP responses
+
+#### MongoDB
+- Use `mongodb` official driver for document storage
+- Implement connection pooling with `mongodb::Client`
+- Use strongly-typed models with `serde` for serialization
+- Leverage MongoDB features (aggregation pipelines, indexes)
+- Use appropriate collection names following naming conventions
+- Handle MongoDB errors and map to HTTP responses
+
+#### General Database Practices
+- Separate SQL/NoSQL concerns by data model appropriateness
+- Use PostgreSQL for: transactional data, relational data, complex queries
+- Use MongoDB for: flexible schemas, document storage, high-write scenarios
+- Keep database configuration in environment variables
+- Implement health checks for both databases
+- Use migrations for PostgreSQL schema changes (sqlx-cli)
+
+### Security
+- Validate and sanitize all user inputs
+- Implement proper authentication/authorization (JWT, OAuth2, etc.)
+- Use environment variables for secrets (never hardcode)
+- Implement rate limiting and request size limits
+- Add CORS configuration when needed
+- Use HTTPS in production
+
+### Testing
+- Write unit tests for business logic
+- Write integration tests for API endpoints
+- Use `mockall` or similar for mocking dependencies
+- Test both success and error paths
+- Aim for high test coverage on critical paths
+
+### Dependencies
+- Prefer well-maintained, popular crates
+- Keep dependencies up to date
+- Use specific version constraints in `Cargo.toml`
+- Document why non-obvious dependencies are used
+
+## Project Organization
+
+```
+src/
+├── main.rs           # Application entry point
+├── config.rs         # Configuration management
+├── routes/           # API route definitions
+├── handlers/         # Request handlers
+├── models/           # Data models and DTOs
+├── services/         # Business logic
+├── repositories/     # Data access layer
+│   ├── postgres/     # PostgreSQL repositories
+│   └── mongodb/      # MongoDB repositories
+├── middleware/       # Custom middleware
+├── errors.rs         # Error types and handling
+└── utils/            # Utility functions
+```
+
+## Code Comments
+- Add comments for complex logic or non-obvious decisions
+- Use doc comments for public APIs
+- Explain "why" not "what" in comments
+- Keep comments up to date with code changes
+
+## Performance Considerations
+- Use `Arc` for shared state across threads
+- Prefer `&str` over `String` when possible
+- Use zero-copy deserialization where appropriate
+- Profile before optimizing; don't prematurely optimize
+- Consider using `Cow<'a, str>` for flexibility
+
+## Logging & Monitoring
+- Use `tracing` crate for structured logging
+- Log at appropriate levels (error, warn, info, debug, trace)
+- Include request IDs for tracing requests through the system
+- Log errors with full context
+
+## Environment & Configuration
+- Use `.env` files for local development
+- Use `dotenvy` or `config` crate for configuration management
+- Support configuration via environment variables
+- Never commit secrets to version control
+
+## Documentation
+- Maintain a clear README with setup instructions
+- Document API endpoints (consider OpenAPI/Swagger)
+- Include examples in code documentation
+- Keep CHANGELOG.md updated for significant changes
+
+## When Generating Code
+1. Start with type definitions and error types
+2. Implement core business logic with proper error handling
+3. Add route handlers with proper validation
+4. Write tests for the implementation
+5. Add logging and documentation
+
+## Questions to Ask When Unclear
+- Which web framework to use (axum, actix-web, rocket)?
+- Which data should go in PostgreSQL vs MongoDB?
+- Authentication/authorization requirements?
+- Specific API design patterns (REST, GraphQL)?
+- Deployment target (Docker, bare metal, serverless)?
+- Database indexing strategies for MongoDB?
+- Migration strategy for PostgreSQL schema changes?

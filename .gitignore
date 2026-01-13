@@ -1,0 +1,21 @@
+/target
+**/*.rs.bk
+Cargo.lock
+.env
+.DS_Store
+*.pdb
+
+# SQLx
+.sqlx/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Backups
+/backups
