@@ -1,15 +1,12 @@
 use axum::{
-    extract::{Path, State, Query},
-    http::{StatusCode, HeaderMap, header},
-    response::{IntoResponse, Response, Json},
-    routing::{get, post, delete, put},
+    http::HeaderMap,
+    response::Json,
+    routing::get,
     Router,
 };
-use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use serde::Serialize;
 use tower_http::{trace::TraceLayer, cors::CorsLayer};
 use tracing::info;
-use uuid::Uuid;
 
 #[derive(Clone)]
 struct AppState {
@@ -54,7 +51,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     info!("Running migrations...");
     sqlx::migrate!("./migrations").run(&db).await?;
 
-    let state = Arc::new(AppState { db });
+    let state = AppState { db };
 
     // Build application
     let app = Router::new()
