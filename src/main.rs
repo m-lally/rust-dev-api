@@ -1,5 +1,5 @@
 use axum::{
-    http::HeaderMap,
+    extract::State,
     response::Json,
     routing::get,
     Router,
@@ -19,15 +19,29 @@ struct HealthResponse {
     timestamp: String,
 }
 
-async fn health_check() -> Json<HealthResponse> {
+async fn health_check(
+    State(state): State<AppState>,
+) -> Json<HealthResponse> {
+    // Basic database ping to verify connection
+    let status = match sqlx::query("SELECT 1").fetch_one(&state.db).await {
+        Ok(_) => "healthy",
+        Err(e) => {
+            tracing::error!("Database health check failed: {}", e);
+            "unhealthy"
+        }
+    };
+
     Json(HealthResponse {
-        status: "healthy".to_string(),
+        status: status.to_string(),
         timestamp: chrono::Utc::now().to_rfc3339(),
     })
 }
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Load environment variables from .env file
+    dotenvy::dotenv().ok();
+
     // Initialize tracing
     tracing_subscriber::fmt()
         .with_env_filter(
@@ -60,8 +74,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .layer(CorsLayer::permissive())
         .with_state(state);
 
-    let addr = "0.0.0.0:3000";
-    let listener = tokio::net::TcpListener::bind(addr).await?;
+    let host = std::env::var("API_HOST").unwrap_or_else(|_| "0.0.0.0".to_string());
+    let port = std::env::var("API_PORT").unwrap_or_else(|_| "3000".to_string());
+    let addr = format!("{}:{}", host, port);
+    
+    let listener = tokio::net::TcpListener::bind(&addr).await?;
     
     info!("✓ Server running on http://{}", addr);
     info!("✓ Health check: http://{}/health", addr);

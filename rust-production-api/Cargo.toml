@@ -24,6 +24,7 @@ chrono = { version = "0.4", features = ["serde"] }
 redis = { version = "0.24", features = ["tokio-comp", "connection-manager"] }
 metrics = "0.22"
 metrics-exporter-prometheus = "0.13"
+dotenvy = "0.15"
 
 [dev-dependencies]
 tower = { version = "0.4", features = ["util"] }
